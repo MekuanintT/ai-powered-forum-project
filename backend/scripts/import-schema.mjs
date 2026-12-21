@@ -7,7 +7,7 @@ const conn = await mysql.createConnection({
   user: process.env.DB_USER,
   password: process.env.DB_PASS,
   database: process.env.DB_NAME,
-  ssl: { rejectUnauthorized: false }, // fine for a one-time import
+  ssl: { rejectUnauthorized: true },
   multipleStatements: true,
 });
 

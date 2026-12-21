@@ -2,18 +2,16 @@ import dotenv from 'dotenv';
 dotenv.config();
 import mysql from 'mysql2/promise';
 
-// Build SSL options only when connecting to a cloud database (e.g. Aiven).
-// Locally, DB_SSL is unset, so no SSL is used and nothing changes.
+// TiDB Cloud requires TLS. Set DB_SSL=true in .env for cloud databases.
+// The server certificate is verified (with DB_CA_CERT if you provide one).
 const buildSslOptions = () => {
   if (process.env.DB_SSL !== 'true') return undefined;
 
-  // Preferred: verify the server using Aiven's CA certificate.
+  const ssl = { minVersion: 'TLSv1.2', rejectUnauthorized: true };
   if (process.env.DB_CA_CERT) {
-    return { ca: process.env.DB_CA_CERT.replace(/\\n/g, '\n') };
+    ssl.ca = process.env.DB_CA_CERT.replace(/\\n/g, '\n');
   }
-
-  // Fallback: encrypted, but the server certificate isn't verified.
-  return { rejectUnauthorized: false };
+  return ssl;
 };
 
 // Database connection pool
@@ -25,7 +23,7 @@ export const db = mysql.createPool({
   database: process.env.DB_NAME || 'evangadi_forum',
   ssl: buildSslOptions(),
   waitForConnections: true,
-  connectionLimit: 5, // small pool: the free Aiven plan has capped connections
+  connectionLimit: 5, // small pool is enough for this app
 });
 
 const ensureParams = params => {
